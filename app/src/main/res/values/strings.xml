@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WakePC</string>
+    <string name="widget_label">WakePC Quick Button</string>
+    <string name="widget_description">One-tap Wake-on-LAN button for your default computer</string>
+    <string name="tile_label">Wake PC</string>
+</resources>
