@@ -78,8 +78,17 @@ fun SetupGuideDialog(onDismiss: () -> Unit) {
 
                 GuideStep(
                     step = "5",
+                    title = "Wake from anywhere (4G/5G or away Wi-Fi)",
+                    body = "Open Edit PC → Wake From Anywhere and add a free DDNS hostname (e.g. DuckDNS) plus your forwarded UDP port. On your home router:\n" +
+                        "• Reserve a static LAN IP (DHCP Reservation) for your PC.\n" +
+                        "• Add a Static ARP binding for your PC's IP + MAC (or forward UDP port 9 to your subnet broadcast .255).\n" +
+                        "• If your ISP uses CGNAT, use a router VPN (WireGuard/OpenVPN) or an always-on HTTPS Relay webhook (e.g. Raspberry Pi / Home Assistant)."
+                )
+
+                GuideStep(
+                    step = "6",
                     title = "One-tap Widget & Quick Settings",
-                    body = "Star your primary computer to wake it directly from your Android home screen widget or Quick Settings tile!"
+                    body = "Star your primary computer to wake it directly from your Android home screen widget or Quick Settings tile — automatically using LAN at home and Remote Wake when away!"
                 )
             }
         },

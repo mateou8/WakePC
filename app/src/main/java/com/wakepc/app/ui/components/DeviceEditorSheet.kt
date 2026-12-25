@@ -71,6 +71,10 @@ fun DeviceEditorSheet(
         hostIp: String,
         statusPort: Int?,
         secureOnPassword: String,
+        remoteHost: String,
+        remotePort: Int,
+        remoteRelayUrl: String,
+        remoteRelayToken: String,
         isDefault: Boolean
     ) -> Unit
 ) {
@@ -87,8 +91,21 @@ fun DeviceEditorSheet(
         mutableStateOf(editingDevice?.statusPort?.toString().orEmpty())
     }
     var secureOn by remember(editingDevice) { mutableStateOf(editingDevice?.secureOnPassword.orEmpty()) }
+    var remoteHost by remember(editingDevice) { mutableStateOf(editingDevice?.remoteHost.orEmpty()) }
+    var remotePortText by remember(editingDevice) {
+        mutableStateOf((editingDevice?.remotePort ?: ComputerDevice.DEFAULT_WOL_PORT).toString())
+    }
+    var remoteRelayUrl by remember(editingDevice) { mutableStateOf(editingDevice?.remoteRelayUrl.orEmpty()) }
+    var remoteRelayToken by remember(editingDevice) { mutableStateOf(editingDevice?.remoteRelayToken.orEmpty()) }
     var isDefault by remember(editingDevice) { mutableStateOf(editingDevice?.isDefault ?: false) }
 
+    var showRemote by remember(editingDevice) {
+        mutableStateOf(
+            editingDevice != null && (
+                editingDevice.remoteHost.isNotBlank() || editingDevice.remoteRelayUrl.isNotBlank()
+                )
+        )
+    }
     var showAdvanced by remember(editingDevice) {
         mutableStateOf(
             editingDevice != null && (
@@ -105,11 +122,17 @@ fun DeviceEditorSheet(
     val macValid = WolPacket.isValidMacAddress(macInput)
     val parsedPort = portText.trim().toIntOrNull()
     val portValid = parsedPort != null && WolPacket.isValidPort(parsedPort)
+    val parsedRemotePort = remotePortText.trim().toIntOrNull()
+    val remotePortValid = remoteHost.isBlank() || (parsedRemotePort != null && WolPacket.isValidPort(parsedRemotePort))
+    val relayUrlTrimmed = remoteRelayUrl.trim()
+    val relayUrlValid = relayUrlTrimmed.isEmpty() ||
+        relayUrlTrimmed.startsWith("https://", ignoreCase = true) ||
+        relayUrlTrimmed.startsWith("http://", ignoreCase = true)
     val parsedStatusPort = statusPortText.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
     val statusPortValid = statusPortText.isBlank() || (parsedStatusPort != null && WolPacket.isValidPort(parsedStatusPort))
     val secureOnValid = WolPacket.isValidSecureOnPassword(secureOn)
 
-    val canSave = nameValid && macValid && portValid && statusPortValid && secureOnValid
+    val canSave = nameValid && macValid && portValid && remotePortValid && relayUrlValid && statusPortValid && secureOnValid
 
     ModalBottomSheet(
         onDismissRequest = {
@@ -361,6 +384,104 @@ fun DeviceEditorSheet(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+            // Expandable Wake From Anywhere (Remote Internet) section
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showRemote = !showRemote }
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Wake From Anywhere (Remote / Cellular)",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = "Auto-switches when away from home Wi-Fi",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = if (showRemote) WakeIcons.ChevronUp else WakeIcons.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            AnimatedVisibility(visible = showRemote) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = remoteHost,
+                        onValueChange = { remoteHost = it },
+                        label = { Text("Remote DDNS Hostname or Public IP") },
+                        placeholder = { Text("e.g. mypc.duckdns.org") },
+                        singleLine = true,
+                        supportingText = {
+                            Text("Used automatically on 4G/5G or away Wi-Fi. Forward UDP port on your router.")
+                        },
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = remotePortText,
+                            onValueChange = { input -> remotePortText = input.filter { it.isDigit() }.take(5) },
+                            label = { Text("Remote UDP Port") },
+                            singleLine = true,
+                            isError = attemptedSubmit && !remotePortValid,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = remotePortText == "9",
+                            onClick = { remotePortText = "9" },
+                            label = { Text("9") }
+                        )
+                        FilterChip(
+                            selected = remotePortText == "40009",
+                            onClick = { remotePortText = "40009" },
+                            label = { Text("40009") }
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = remoteRelayUrl,
+                        onValueChange = { remoteRelayUrl = it },
+                        label = { Text("HTTPS Relay Webhook URL (Optional)") },
+                        placeholder = { Text("https://wake.yourdomain.com/wake") },
+                        singleLine = true,
+                        isError = (attemptedSubmit || remoteRelayUrl.isNotBlank()) && !relayUrlValid,
+                        supportingText = {
+                            Text("Optional alternative for CGNAT ISPs (e.g. Home Assistant, Raspberry Pi, or Cloudflare Tunnel).")
+                        },
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (remoteRelayUrl.isNotBlank()) {
+                        OutlinedTextField(
+                            value = remoteRelayToken,
+                            onValueChange = { remoteRelayToken = it },
+                            label = { Text("Relay Bearer Token (Optional)") },
+                            placeholder = { Text("Sent as Authorization: Bearer <token>") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
             // Expandable Advanced section
             Row(
                 modifier = Modifier
@@ -479,6 +600,10 @@ fun DeviceEditorSheet(
                                 hostIp,
                                 parsedStatusPort,
                                 secureOn,
+                                remoteHost,
+                                parsedRemotePort ?: ComputerDevice.DEFAULT_WOL_PORT,
+                                remoteRelayUrl,
+                                remoteRelayToken,
                                 isDefault
                             )
                         }

@@ -88,6 +88,10 @@ fun WakeHomeScreen(
         hostIp: String,
         statusPort: Int?,
         secureOnPassword: String,
+        remoteHost: String,
+        remotePort: Int,
+        remoteRelayUrl: String,
+        remoteRelayToken: String,
         isDefault: Boolean
     ) -> Unit,
     onDeleteDevice: (ComputerDevice) -> Unit,
@@ -202,6 +206,7 @@ fun WakeHomeScreen(
             item(key = "network_banner") {
                 NetworkStatusCard(
                     info = uiState.networkInfo,
+                    hasAnyRemoteDevice = uiState.devices.any { it.hasRemoteWake },
                     onRefresh = onRefresh
                 )
             }
@@ -252,8 +257,22 @@ fun WakeHomeScreen(
             onStartLanScan = onStartLanScan,
             onStopLanScan = onStopLanScan,
             onDismiss = { showEditorSheet = false },
-            onSave = { id, name, mac, broadcast, port, hostIp, statusPort, secureOn, isDefault ->
-                onSaveDevice(id, name, mac, broadcast, port, hostIp, statusPort, secureOn, isDefault)
+            onSave = { id, name, mac, broadcast, port, hostIp, statusPort, secureOn, remoteHost, remotePort, remoteRelayUrl, remoteRelayToken, isDefault ->
+                onSaveDevice(
+                    id,
+                    name,
+                    mac,
+                    broadcast,
+                    port,
+                    hostIp,
+                    statusPort,
+                    secureOn,
+                    remoteHost,
+                    remotePort,
+                    remoteRelayUrl,
+                    remoteRelayToken,
+                    isDefault
+                )
                 showEditorSheet = false
             }
         )
@@ -292,11 +311,13 @@ fun WakeHomeScreen(
 @Composable
 private fun NetworkStatusCard(
     info: NetworkInfo,
+    hasAnyRemoteDevice: Boolean,
     onRefresh: () -> Unit
 ) {
     val isGoodLan = info.isConnected && info.isLocalLan
+    val isRemoteReady = info.isConnected && !info.isLocalLan && hasAnyRemoteDevice
     val accentColor = when {
-        isGoodLan -> MaterialTheme.colorScheme.secondary
+        isGoodLan || isRemoteReady -> MaterialTheme.colorScheme.secondary
         info.isConnected -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.error
     }
@@ -352,10 +373,12 @@ private fun NetworkStatusCard(
                     text = when {
                         isGoodLan && info.broadcastAddress != null ->
                             "Auto broadcast: ${info.broadcastAddress}"
+                        isRemoteReady ->
+                            "Remote Wake ready — using DDNS / Relay over ${info.transportLabel}"
                         info.isConnected && !info.isLocalLan ->
-                            "Connect to local Wi-Fi for LAN Wake-on-LAN (or use a remote DDNS host)"
+                            "On ${info.transportLabel} — add a Remote Host in Edit PC to wake from anywhere"
                         else ->
-                            "No network detected. Connect to Wi-Fi to wake computers."
+                            "No network detected. Connect to Wi-Fi or mobile data."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -584,6 +607,20 @@ private fun ComputerDeviceCard(
                                 )
                             }
                         }
+
+                        if (device.hasRemoteWake) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = RoundedCornerShape(99.dp)
+                            ) {
+                                Text(
+                                    text = "Anywhere",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
                     }
 
                     Text(
@@ -601,10 +638,21 @@ private fun ComputerDeviceCard(
                     )
 
                     Text(
-                        text = targetDisplay + (device.hostIp.takeIf { it.isNotBlank() }?.let { "  •  IP $it" }.orEmpty()),
+                        text = buildString {
+                            append(targetDisplay)
+                            device.remoteHost.takeIf { it.isNotBlank() }?.let {
+                                append("  •  Remote $it:${device.remotePort}")
+                            }
+                            if (device.remoteHost.isBlank() && device.remoteRelayUrl.isNotBlank()) {
+                                append("  •  HTTPS Relay")
+                            }
+                            device.hostIp.takeIf { it.isNotBlank() }?.let {
+                                append("  •  IP $it")
+                            }
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 

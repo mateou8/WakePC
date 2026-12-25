@@ -1,7 +1,10 @@
 package com.wakepc.app
 
 import com.wakepc.app.model.ComputerDevice
+import com.wakepc.app.model.NetworkInfo
+import com.wakepc.app.wol.WakeRoute
 import com.wakepc.app.wol.WolPacket
+import com.wakepc.app.wol.WolSender
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -125,5 +128,28 @@ class WolPacketTest {
             broadcastAddress = "home.example.com"
         )
         assertEquals("home.example.com", remoteDdns.effectiveStatusHost())
+    }
+
+    @Test
+    fun chooseRoute_switchesBetweenLocalAndRemoteAutomatically() {
+        val device = ComputerDevice(
+            name = "PCMati",
+            macAddress = "AA:BB:CC:DD:EE:FF",
+            hostIp = "192.168.0.49",
+            remoteHost = "mypc.duckdns.org",
+            remotePort = 9
+        )
+
+        val homeWifi = NetworkInfo(isConnected = true, isLocalLan = true, localIp = "192.168.0.80")
+        assertEquals(WakeRoute.LOCAL_ONLY, WolSender.chooseRoute(device, homeWifi))
+
+        val awayWifi = NetworkInfo(isConnected = true, isLocalLan = true, localIp = "192.168.1.25")
+        assertEquals(WakeRoute.REMOTE_ONLY, WolSender.chooseRoute(device, awayWifi))
+
+        val cellular = NetworkInfo(isConnected = true, isLocalLan = false, transportLabel = "Cellular")
+        assertEquals(WakeRoute.REMOTE_ONLY, WolSender.chooseRoute(device, cellular))
+
+        val noHostIpDevice = device.copy(hostIp = "")
+        assertEquals(WakeRoute.BOTH, WolSender.chooseRoute(noHostIpDevice, homeWifi))
     }
 }

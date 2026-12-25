@@ -13,6 +13,7 @@ import android.widget.Toast
 import com.wakepc.app.MainActivity
 import com.wakepc.app.R
 import com.wakepc.app.data.DeviceRepository
+import com.wakepc.app.network.NetworkInspector
 import com.wakepc.app.wol.WolSender
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,14 +53,16 @@ class WakeWidgetProvider : AppWidgetProvider() {
                         appContext.startActivity(openApp)
                         showToast(appContext, "Add a computer in WakePC first")
                     } else {
-                        val result = WolSender.wake(device)
+                        val netInfo = NetworkInspector.inspect(appContext)
+                        val result = WolSender.wake(device, netInfo)
                         if (result.success) {
                             repo.markWoken(device.id)
                             val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-                            updateAll(appContext, statusOverride = "Magic packet sent • $time")
+                            val mode = if (result.usedRemote) "Remote sent" else "Packet sent"
+                            updateAll(appContext, statusOverride = "$mode • $time")
                             showToast(appContext, "Waking ${device.name}…")
                         } else {
-                            updateAll(appContext, statusOverride = "Failed • check Wi-Fi")
+                            updateAll(appContext, statusOverride = "Failed • check network")
                             showToast(appContext, result.errorMessage ?: "Failed to wake ${device.name}")
                         }
                     }

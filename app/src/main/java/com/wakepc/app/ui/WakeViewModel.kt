@@ -91,7 +91,7 @@ class WakeViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
 
-            val result = WolSender.wake(device)
+            val result = WolSender.wake(device, info)
 
             _uiState.update { it.copy(sendingIds = it.sendingIds - device.id) }
 
@@ -101,10 +101,11 @@ class WakeViewModel(application: Application) : AndroidViewModel(application) {
                 val primaryTarget = result.targets.firstOrNull() ?: "broadcast"
                 val extraCount = (result.targets.size - 1).coerceAtLeast(0)
                 val targetSummary = if (extraCount > 0) "$primaryTarget (+$extraCount)" else primaryTarget
-                showSnackbar("Magic packet sent to ${device.name} via $targetSummary")
+                val prefix = if (result.usedRemote) "Remote wake sent" else "Magic packet sent"
+                showSnackbar("$prefix to ${device.name} via $targetSummary")
 
                 val statusHost = device.effectiveStatusHost()
-                if (statusHost != null) {
+                if (statusHost != null && info.isLocalLan) {
                     startWakePolling(device, statusHost)
                 }
             } else {
@@ -143,6 +144,10 @@ class WakeViewModel(application: Application) : AndroidViewModel(application) {
         hostIp: String,
         statusPort: Int?,
         secureOnPassword: String,
+        remoteHost: String,
+        remotePort: Int,
+        remoteRelayUrl: String,
+        remoteRelayToken: String,
         isDefault: Boolean
     ) {
         val existing = existingId?.let { repository.getById(it) }
@@ -156,6 +161,10 @@ class WakeViewModel(application: Application) : AndroidViewModel(application) {
             hostIp = hostIp.trim(),
             statusPort = statusPort,
             secureOnPassword = secureOnPassword.trim().uppercase(),
+            remoteHost = remoteHost.trim(),
+            remotePort = remotePort,
+            remoteRelayUrl = remoteRelayUrl.trim(),
+            remoteRelayToken = remoteRelayToken.trim(),
             isDefault = isDefault,
             lastWokenAt = existing?.lastWokenAt
         )

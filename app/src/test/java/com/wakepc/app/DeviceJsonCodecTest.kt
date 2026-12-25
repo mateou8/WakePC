@@ -20,6 +20,10 @@ class DeviceJsonCodecTest {
                 hostIp = "192.168.1.50",
                 statusPort = 3389,
                 secureOnPassword = "11:22:33:44:55:66",
+                remoteHost = "mypc.duckdns.org",
+                remotePort = 40009,
+                remoteRelayUrl = "https://wake.example.com/wake",
+                remoteRelayToken = "secret-token",
                 isDefault = true,
                 lastWokenAt = 1_766_664_000_000L
             ),

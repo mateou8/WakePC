@@ -10,6 +10,7 @@ import android.service.quicksettings.TileService
 import android.widget.Toast
 import com.wakepc.app.MainActivity
 import com.wakepc.app.data.DeviceRepository
+import com.wakepc.app.network.NetworkInspector
 import com.wakepc.app.widget.WakeWidgetProvider
 import com.wakepc.app.wol.WolSender
 import kotlinx.coroutines.CoroutineScope
@@ -48,13 +49,15 @@ class WakeTileService : TileService() {
         }
 
         scope.launch {
-            val result = WolSender.wake(device)
+            val netInfo = NetworkInspector.inspect(applicationContext)
+            val result = WolSender.wake(device, netInfo)
             if (result.success) {
                 repo.markWoken(device.id)
-                WakeWidgetProvider.updateAll(applicationContext, statusOverride = "Sent via Quick Tile")
+                val via = if (result.usedRemote) "Sent remotely via Tile" else "Sent via Quick Tile"
+                WakeWidgetProvider.updateAll(applicationContext, statusOverride = via)
                 showToast("Wake packet sent to ${device.name}")
                 if (tile != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    tile.subtitle = "Sent!"
+                    tile.subtitle = if (result.usedRemote) "Sent remotely!" else "Sent!"
                     tile.updateTile()
                 }
             } else {

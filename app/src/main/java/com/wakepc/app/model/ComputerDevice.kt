@@ -6,20 +6,38 @@ data class ComputerDevice(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val macAddress: String,
-    /** Empty string means automatic subnet broadcast + 255.255.255.255 */
+    /** Empty string means automatic local subnet broadcast + 255.255.255.255 */
     val broadcastAddress: String = "",
     val port: Int = DEFAULT_WOL_PORT,
-    /** Optional unicast IP or hostname used to check whether the computer is awake */
+    /** Optional unicast LAN IP or hostname used to check whether the computer is awake */
     val hostIp: String = "",
     /** Optional custom TCP port for reachability checks */
     val statusPort: Int? = null,
     /** Optional 4-byte (8 hex) or 6-byte (12 hex) SecureON password */
     val secureOnPassword: String = "",
+    /** Optional public IP or DDNS hostname (e.g. mypc.duckdns.org) for waking from anywhere */
+    val remoteHost: String = "",
+    /** UDP port forwarded on the router for remote Wake-on-LAN */
+    val remotePort: Int = DEFAULT_WOL_PORT,
+    /** Optional HTTPS webhook URL (e.g. Home Assistant / Raspberry Pi / Cloudflare Tunnel relay) */
+    val remoteRelayUrl: String = "",
+    /** Optional Bearer token sent in Authorization header to remoteRelayUrl */
+    val remoteRelayToken: String = "",
     val isDefault: Boolean = false,
     val lastWokenAt: Long? = null
 ) {
     companion object {
         const val DEFAULT_WOL_PORT = 9
+    }
+
+    val hasRemoteWake: Boolean
+        get() = remoteHost.isNotBlank() || remoteRelayUrl.isNotBlank() || isCustomRemoteBroadcast()
+
+    private fun isCustomRemoteBroadcast(): Boolean {
+        val target = broadcastAddress.trim()
+        if (target.isEmpty() || target.equals("auto", ignoreCase = true)) return false
+        if (target == "255.255.255.255" || target.endsWith(".255")) return false
+        return !com.wakepc.app.wol.WolPacket.isPrivateIpv4(target)
     }
 
     /**

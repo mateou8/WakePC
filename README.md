@@ -4,12 +4,13 @@ A lightweight, native Android (Kotlin + Jetpack Compose + Material 3) app that w
 
 ## Features
 
-- **Wake-on-LAN Magic Packet Engine** — Sends standard 102-byte IEEE/AMD Magic Packets (and optional 4-byte or 6-byte SecureON passwords) in a 3-packet UDP burst across your active Wi-Fi subnet broadcast address and `255.255.255.255` (or any custom IP/DDNS hostname and port).
+- **Wake-on-LAN Magic Packet Engine** — Sends standard 102-byte IEEE/AMD Magic Packets (and optional 4-byte or 6-byte SecureON passwords) in a 3-packet UDP burst across your active Wi-Fi subnet broadcast address and `255.255.255.255`.
+- **Wake From Anywhere (Automatic Home / Away Routing)** — Configure an optional Remote DDNS/Public IP + UDP port and/or an HTTPS Relay Webhook URL. WakePC automatically uses local LAN broadcast on your home Wi-Fi and switches to Remote Wake on 4G/5G cellular or away Wi-Fi (including from the Home Screen Widget and Quick Settings tile).
 - **Live PC Status & Boot Tracking** — Optionally enter your PC's IP/hostname to see live **Awake / Asleep** status and automatic boot polling for 35 seconds after sending a wake packet.
 - **Built-in LAN Scanner** — Quickly scan your local Wi-Fi `/24` subnet while your PC is awake to auto-fill its IP address and hostname.
 - **Home Screen Widget & Quick Settings Tile** — Star your primary computer as default to wake it with one tap from your Android home screen or Quick Settings pull-down shade.
 - **Multi-Computer Support** — Manage multiple PCs (Desktop, Gaming PC, Home Server, Workstation) with MAC auto-formatting and validation.
-- **Built-in Setup Guide** — Step-by-step instructions for finding your PC's MAC address and enabling Wake-on-LAN in BIOS and Windows.
+- **Built-in Setup Guide** — Step-by-step instructions for finding your PC's MAC address, enabling Wake-on-LAN in BIOS and Windows, and configuring Remote Wake over the Internet.
 
 ## Building & Installing
 

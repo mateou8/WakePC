@@ -23,6 +23,10 @@ object DeviceJsonCodec {
                     put("statusPort", device.statusPort)
                 }
                 put("secureOnPassword", device.secureOnPassword)
+                put("remoteHost", device.remoteHost)
+                put("remotePort", device.remotePort)
+                put("remoteRelayUrl", device.remoteRelayUrl)
+                put("remoteRelayToken", device.remoteRelayToken)
                 put("isDefault", device.isDefault)
                 if (device.lastWokenAt != null) {
                     put("lastWokenAt", device.lastWokenAt)
@@ -57,6 +61,10 @@ object DeviceJsonCodec {
                                 null
                             },
                             secureOnPassword = obj.optString("secureOnPassword", ""),
+                            remoteHost = obj.optString("remoteHost", ""),
+                            remotePort = obj.optInt("remotePort", ComputerDevice.DEFAULT_WOL_PORT),
+                            remoteRelayUrl = obj.optString("remoteRelayUrl", ""),
+                            remoteRelayToken = obj.optString("remoteRelayToken", ""),
                             isDefault = obj.optBoolean("isDefault", false),
                             lastWokenAt = if (obj.has("lastWokenAt") && !obj.isNull("lastWokenAt")) {
                                 obj.optLong("lastWokenAt")
