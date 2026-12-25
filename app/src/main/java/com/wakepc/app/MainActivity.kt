@@ -31,6 +31,9 @@ class MainActivity : ComponentActivity() {
                     onSetDefaultDevice = viewModel::setDefaultDevice,
                     onStartLanScan = viewModel::startLanScan,
                     onStopLanScan = viewModel::stopLanScan,
+                    onBuildExportJson = viewModel::buildExportJson,
+                    onImportSettingsJson = viewModel::importSettingsJson,
+                    onShowMessage = viewModel::showMessage,
                     onConsumeSnackbar = viewModel::consumeSnackbar
                 )
             }

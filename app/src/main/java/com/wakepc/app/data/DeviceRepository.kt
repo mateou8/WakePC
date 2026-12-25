@@ -63,6 +63,59 @@ class DeviceRepository(context: Context) {
         persist(updated)
     }
 
+    fun exportBackupJson(): String {
+        return DeviceJsonCodec.encodeBackup(loadFromPrefs())
+    }
+
+    /**
+     * Imports a list of validated computers. When [replaceExisting] is false, existing entries
+     * matching by ID or normalized MAC address are updated in place while new ones are appended.
+     */
+    fun importDevices(imported: List<ComputerDevice>, replaceExisting: Boolean): Int {
+        if (imported.isEmpty()) return 0
+
+        val merged = if (replaceExisting) {
+            imported
+        } else {
+            val current = loadFromPrefs().toMutableList()
+            val incomingHasDefault = imported.any { it.isDefault }
+            if (incomingHasDefault) {
+                for (idx in current.indices) {
+                    current[idx] = current[idx].copy(isDefault = false)
+                }
+            }
+            for (device in imported) {
+                val matchIndex = current.indexOfFirst {
+                    it.id == device.id || it.macAddress.equals(device.macAddress, ignoreCase = true)
+                }
+                if (matchIndex >= 0) {
+                    val existing = current[matchIndex]
+                    current[matchIndex] = device.copy(
+                        id = existing.id,
+                        lastWokenAt = device.lastWokenAt ?: existing.lastWokenAt
+                    )
+                } else {
+                    current.add(device)
+                }
+            }
+            current
+        }
+
+        // Guarantee at most one default device
+        var seenDefault = false
+        val singleDefault = merged.map { device ->
+            if (device.isDefault && !seenDefault) {
+                seenDefault = true
+                device
+            } else {
+                device.copy(isDefault = false)
+            }
+        }
+
+        persist(ensureOneDefault(singleDefault))
+        return imported.size
+    }
+
     fun refresh() {
         _devices.value = loadFromPrefs()
     }

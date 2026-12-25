@@ -9,6 +9,7 @@ A lightweight, native Android (Kotlin + Jetpack Compose + Material 3) app that w
 - **Live PC Status & Boot Tracking** — Optionally enter your PC's IP/hostname to see live **Awake / Asleep** status and automatic boot polling for 35 seconds after sending a wake packet.
 - **Built-in LAN Scanner** — Quickly scan your local Wi-Fi `/24` subnet while your PC is awake to auto-fill its IP address and hostname.
 - **Home Screen Widget & Quick Settings Tile** — Star your primary computer as default to wake it with one tap from your Android home screen or Quick Settings pull-down shade.
+- **Import / Export Settings (`.json`)** — Back up and restore all saved computers to a `.json` file or copy/paste JSON directly (supports both merge and replace modes).
 - **Multi-Computer Support** — Manage multiple PCs (Desktop, Gaming PC, Home Server, Workstation) with MAC auto-formatting and validation.
 - **Built-in Setup Guide** — Step-by-step instructions for finding your PC's MAC address, enabling Wake-on-LAN in BIOS and Windows, and configuring Remote Wake over the Internet.
 

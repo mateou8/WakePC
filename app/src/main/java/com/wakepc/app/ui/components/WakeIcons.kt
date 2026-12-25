@@ -272,4 +272,55 @@ object WakeIcons {
             }
         }
     }
+
+    val ImportExport: ImageVector by lazy {
+        strokeIcon("ImportExport") {
+            strokePath(1.9f) {
+                // Up arrow (left)
+                moveTo(8f, 19f)
+                lineTo(8f, 5f)
+                moveTo(4.5f, 8.5f)
+                lineTo(8f, 5f)
+                lineTo(11.5f, 8.5f)
+                // Down arrow (right)
+                moveTo(16f, 5f)
+                lineTo(16f, 19f)
+                moveTo(12.5f, 15.5f)
+                lineTo(16f, 19f)
+                lineTo(19.5f, 15.5f)
+            }
+        }
+    }
+
+    val Upload: ImageVector by lazy {
+        strokeIcon("Upload") {
+            strokePath(1.9f) {
+                moveTo(12f, 15f)
+                lineTo(12f, 4f)
+                moveTo(8f, 8f)
+                lineTo(12f, 4f)
+                lineTo(16f, 8f)
+                moveTo(4f, 16f)
+                lineTo(4f, 19f)
+                lineTo(20f, 19f)
+                lineTo(20f, 16f)
+            }
+        }
+    }
+
+    val Download: ImageVector by lazy {
+        strokeIcon("Download") {
+            strokePath(1.9f) {
+                moveTo(12f, 4f)
+                lineTo(12f, 15f)
+                moveTo(8f, 11f)
+                lineTo(12f, 15f)
+                lineTo(16f, 11f)
+                moveTo(4f, 16f)
+                lineTo(4f, 19f)
+                lineTo(20f, 19f)
+                lineTo(20f, 16f)
+            }
+        }
+    }
 }

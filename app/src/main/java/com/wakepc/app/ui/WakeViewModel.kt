@@ -3,7 +3,9 @@ package com.wakepc.app.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wakepc.app.data.DeviceJsonCodec
 import com.wakepc.app.data.DeviceRepository
+import com.wakepc.app.data.ImportParseResult
 import com.wakepc.app.model.ComputerDevice
 import com.wakepc.app.model.DeviceStatus
 import com.wakepc.app.model.DiscoveredHost
@@ -191,6 +193,27 @@ class WakeViewModel(application: Application) : AndroidViewModel(application) {
         repository.setDefault(device.id)
         WakeWidgetProvider.updateAll(getApplication())
         showSnackbar("${device.name} set as default for Widget & Quick Tile")
+    }
+
+    fun buildExportJson(): String = repository.exportBackupJson()
+
+    fun importSettingsJson(rawJson: String, replaceExisting: Boolean): String? {
+        return when (val parsed = DeviceJsonCodec.decodeBackup(rawJson)) {
+            is ImportParseResult.Error -> parsed.message
+            is ImportParseResult.Success -> {
+                val count = repository.importDevices(parsed.devices, replaceExisting)
+                WakeWidgetProvider.updateAll(getApplication())
+                val plural = if (count == 1) "computer" else "computers"
+                val verb = if (replaceExisting) "Restored" else "Imported"
+                showSnackbar("$verb $count $plural")
+                refreshNetworkAndStatuses()
+                null
+            }
+        }
+    }
+
+    fun showMessage(message: String) {
+        showSnackbar(message)
     }
 
     fun startLanScan() {

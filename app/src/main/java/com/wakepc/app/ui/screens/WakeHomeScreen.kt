@@ -69,6 +69,7 @@ import com.wakepc.app.model.DeviceStatus
 import com.wakepc.app.model.NetworkInfo
 import com.wakepc.app.ui.WakeUiState
 import com.wakepc.app.ui.components.DeviceEditorSheet
+import com.wakepc.app.ui.components.ImportExportDialog
 import com.wakepc.app.ui.components.SetupGuideDialog
 import com.wakepc.app.ui.components.WakeIcons
 
@@ -98,6 +99,9 @@ fun WakeHomeScreen(
     onSetDefaultDevice: (ComputerDevice) -> Unit,
     onStartLanScan: () -> Unit,
     onStopLanScan: () -> Unit,
+    onBuildExportJson: () -> String,
+    onImportSettingsJson: (rawJson: String, replaceExisting: Boolean) -> String?,
+    onShowMessage: (String) -> Unit,
     onConsumeSnackbar: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -105,6 +109,7 @@ fun WakeHomeScreen(
     var editingDevice by remember { mutableStateOf<ComputerDevice?>(null) }
     var pendingDeleteDevice by remember { mutableStateOf<ComputerDevice?>(null) }
     var showGuideDialog by remember { mutableStateOf(false) }
+    var showImportExportDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.snackbarMessage) {
         val message = uiState.snackbarMessage ?: return@LaunchedEffect
@@ -168,6 +173,12 @@ fun WakeHomeScreen(
                             )
                         }
                     }
+                    IconButton(onClick = { showImportExportDialog = true }) {
+                        Icon(
+                            imageVector = WakeIcons.ImportExport,
+                            contentDescription = "Import or export settings"
+                        )
+                    }
                     IconButton(onClick = { showGuideDialog = true }) {
                         Icon(
                             imageVector = WakeIcons.Help,
@@ -218,6 +229,7 @@ fun WakeHomeScreen(
                             editingDevice = null
                             showEditorSheet = true
                         },
+                        onImportClick = { showImportExportDialog = true },
                         onGuideClick = { showGuideDialog = true }
                     )
                 }
@@ -280,6 +292,16 @@ fun WakeHomeScreen(
 
     if (showGuideDialog) {
         SetupGuideDialog(onDismiss = { showGuideDialog = false })
+    }
+
+    if (showImportExportDialog) {
+        ImportExportDialog(
+            deviceCount = uiState.devices.size,
+            onBuildExportJson = onBuildExportJson,
+            onImportJson = onImportSettingsJson,
+            onShowMessage = onShowMessage,
+            onDismiss = { showImportExportDialog = false }
+        )
     }
 
     pendingDeleteDevice?.let { device ->
@@ -395,6 +417,7 @@ private fun NetworkStatusCard(
 @Composable
 private fun EmptyDevicesCard(
     onAddClick: () -> Unit,
+    onImportClick: () -> Unit,
     onGuideClick: () -> Unit
 ) {
     Surface(
@@ -455,6 +478,20 @@ private fun EmptyDevicesCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text("Add Your First Computer")
+            }
+
+            OutlinedButton(
+                onClick = onImportClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(
+                    imageVector = WakeIcons.Download,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Import Settings (.json)")
             }
 
             OutlinedButton(
